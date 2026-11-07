@@ -1,0 +1,61 @@
+{
+  "name": "giga-karaoke",
+  "productName": "Giga Karaoke",
+  "version": "1.0.0",
+  "description": "Pemutar karaoke Windows: video lokal (MP4, MKV, AVI, dll) dan YouTube dengan antrean, lirik, ubah nada, dan mikrofon.",
+  "main": "src/main/main.js",
+  "author": "Giga",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "preview": "node scripts/dev-server.js",
+    "test": "node --test \"test/*.test.js\" \"test/*.test.mjs\"",
+    "smoke": "electron . --smoke",
+    "icon": "node scripts/make-icon.js",
+    "pack": "electron-builder --win --dir",
+    "dist": "electron-builder --win"
+  },
+  "build": {
+    "appId": "com.giga.karaoke",
+    "productName": "Giga Karaoke",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json",
+      "build/icon.ico"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Giga Karaoke",
+      "createDesktopShortcut": true
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.2.3",
+    "electron-builder": "^26.18.0"
+  }
+}

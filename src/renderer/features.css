@@ -1,0 +1,416 @@
+/* ===== Kontrol audio (nada, tempo, kanal) ===== */
+
+.playerbar {
+  position: relative;
+}
+
+.audio-btn {
+  gap: 6px;
+  white-space: nowrap;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 0 10px;
+  height: 32px;
+}
+
+.audio-btn svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+}
+
+.audio-btn > span {
+  max-width: 104px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.popover {
+  position: absolute;
+  right: 18px;
+  max-width: calc(100vw - 28px);
+  bottom: calc(100% + 10px);
+  z-index: 40;
+  width: 300px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: linear-gradient(180deg, rgba(28, 21, 46, 0.98), rgba(16, 11, 28, 0.98));
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.popover[hidden] {
+  display: none;
+}
+
+.popover-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #cbbdf4;
+}
+
+.popover-head span {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: rgba(203, 189, 244, 0.5);
+  text-transform: none;
+}
+
+.pop-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+  color: rgba(244, 240, 255, 0.86);
+}
+
+.pop-row .keyctl {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 9px;
+  padding: 3px 4px;
+}
+
+.pop-label {
+  margin-top: 2px;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: rgba(244, 240, 255, 0.5);
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.segmented button {
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(244, 240, 255, 0.72);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.segmented button:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.segmented button.is-active {
+  border-color: rgba(167, 139, 250, 0.75);
+  background: rgba(124, 58, 237, 0.28);
+  color: #fff;
+}
+
+.pop-note {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.55;
+  color: rgba(196, 187, 219, 0.6);
+}
+
+/* ===== Efek suara ===== */
+
+.sfx-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.sfx-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.04);
+  color: #f4f0ff;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+
+.sfx-btn:first-child {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.sfx-btn:not(:first-child) {
+  font-size: 20px;
+}
+
+.sfx-btn span {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: rgba(244, 240, 255, 0.72);
+}
+
+.sfx-btn:hover {
+  background: rgba(124, 58, 237, 0.28);
+  transform: translateY(-1px);
+}
+
+/* ===== Nama penyanyi di antrean ===== */
+
+.singer-btn {
+  height: 26px;
+  max-width: 120px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px dashed rgba(255, 255, 255, 0.18);
+  background: transparent;
+  color: rgba(244, 240, 255, 0.62);
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.singer-btn:hover {
+  border-color: rgba(167, 139, 250, 0.7);
+  color: #fff;
+}
+
+.singer-btn.is-set {
+  border-style: solid;
+  border-color: rgba(251, 191, 36, 0.55);
+  background: rgba(251, 191, 36, 0.12);
+  color: #fcd34d;
+}
+
+.row-singer {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #fcd34d;
+  background: rgba(251, 191, 36, 0.12);
+  vertical-align: middle;
+}
+
+/* ===== Stage audio (MP3 + LRC) ===== */
+
+.stage.is-audio #video,
+.stage.is-audio .yt-wrap {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.stage-audio {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 18px;
+  text-align: center;
+  background:
+    radial-gradient(420px 260px at 50% 30%, rgba(139, 92, 246, 0.32), transparent 70%),
+    linear-gradient(160deg, #150c26, #090510);
+  z-index: 1;
+}
+
+.stage-audio[hidden] {
+  display: none;
+}
+
+.audio-art {
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 24px;
+  color: #f3e8ff;
+  background: linear-gradient(160deg, #7c3aed, #db2777);
+  box-shadow: 0 12px 28px rgba(124, 58, 237, 0.4);
+  margin-bottom: 4px;
+}
+
+.stage-audio strong {
+  font-size: 13.5px;
+  color: #fff;
+  max-width: 92%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stage-audio > span {
+  font-size: 11.5px;
+  color: rgba(244, 240, 255, 0.6);
+}
+
+.audio-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 20px;
+  margin-top: 6px;
+}
+
+.audio-bars i {
+  width: 3px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #c4b5fd, #db2777);
+  animation: audio-bar 1.1s ease-in-out infinite;
+}
+
+.audio-bars i:nth-child(1) { height: 40%; animation-delay: 0s; }
+.audio-bars i:nth-child(2) { height: 75%; animation-delay: 0.14s; }
+.audio-bars i:nth-child(3) { height: 100%; animation-delay: 0.28s; }
+.audio-bars i:nth-child(4) { height: 65%; animation-delay: 0.42s; }
+.audio-bars i:nth-child(5) { height: 35%; animation-delay: 0.56s; }
+
+@keyframes audio-bar {
+  0%, 100% { transform: scaleY(0.5); opacity: 0.7; }
+  50% { transform: scaleY(1.1); opacity: 1; }
+}
+
+/* ===== Running text (marquee) ===== */
+
+.stage-marquee {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 3;
+  overflow: hidden;
+  white-space: nowrap;
+  padding: 5px 0;
+  border-radius: 7px;
+  background: linear-gradient(90deg, rgba(8, 4, 16, 0), rgba(8, 4, 16, 0.72) 12%, rgba(8, 4, 16, 0.72) 88%, rgba(8, 4, 16, 0));
+  opacity: 0.9;
+}
+
+.stage-marquee[hidden] {
+  display: none;
+}
+
+.stage-marquee span {
+  display: inline-block;
+  padding-left: 100%;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fcd34d;
+  animation: marquee-run 16s linear infinite;
+}
+
+@keyframes marquee-run {
+  from { transform: translateX(0); }
+  to { transform: translateX(-200%); }
+}
+
+.karaoke .stage-marquee {
+  left: 24px;
+  right: 24px;
+  bottom: 20px;
+  padding: 10px 0;
+}
+
+.karaoke .stage-marquee span {
+  font-size: 20px;
+}
+
+/* ===== Overlay skor ===== */
+
+.score-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  background: rgba(6, 3, 12, 0.82);
+  backdrop-filter: blur(8px);
+  animation: score-in 0.22s ease;
+}
+
+.score-overlay[hidden] {
+  display: none;
+}
+
+@keyframes score-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.score-card {
+  width: min(380px, 88vw);
+  padding: 28px 26px 22px;
+  border-radius: 20px;
+  text-align: center;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: radial-gradient(500px 300px at 50% 0%, rgba(124, 58, 237, 0.4), transparent 70%), linear-gradient(180deg, #17102a, #0c0716);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.65);
+}
+
+.score-eyebrow {
+  display: block;
+  font-size: 10.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(244, 240, 255, 0.5);
+}
+
+.score-value {
+  font-size: 84px;
+  font-weight: 800;
+  line-height: 1;
+  margin: 6px 0 2px;
+  background: linear-gradient(150deg, #fde68a, #f472b6);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.score-stars {
+  font-size: 20px;
+  letter-spacing: 0.16em;
+  color: #fbbf24;
+}
+
+.score-label {
+  display: block;
+  margin-top: 8px;
+  font-size: 16px;
+  color: #fff;
+}
+
+.score-message {
+  margin: 6px 0 18px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: rgba(244, 240, 255, 0.65);
+}
+
+.score-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}

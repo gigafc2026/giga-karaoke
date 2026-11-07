@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data:; media-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Giga Karaoke — Layar Lirik</title>
+    <link rel="stylesheet" href="./screen.css" />
+  </head>
+  <body>
+    <div class="screen" id="screen">
+      <header class="screen-head">
+        <div class="screen-brand"><span>GIGA</span> Karaoke</div>
+        <div class="screen-now">
+          <strong id="screen-title">Siap bernyanyi</strong>
+          <span id="screen-artist">Putar lagu dari layar operator</span>
+        </div>
+        <div class="screen-status" id="screen-status">
+          <span class="pulse" id="screen-pulse"></span>
+          <span id="screen-state">Menunggu lagu</span>
+        </div>
+      </header>
+
+      <main class="screen-body">
+        <div class="screen-idle" id="screen-idle">
+          <div class="idle-mark">♪</div>
+          <h1>Giga Karaoke</h1>
+          <p>Lirik lagu akan tampil di layar ini.</p>
+        </div>
+
+        <div class="screen-lyrics" id="screen-lyrics" hidden>
+          <p class="line prev" id="line-prev"></p>
+          <p class="line active" id="line-active"></p>
+          <p class="line next" id="line-next"></p>
+        </div>
+      </main>
+
+      <footer class="screen-foot">
+        <div class="marquee" id="screen-marquee" hidden>
+          <div class="marquee-track" id="screen-marquee-track"></div>
+        </div>
+        <div class="screen-hint">Tekan Esc untuk menutup layar ini</div>
+      </footer>
+
+      <div class="screen-score" id="screen-score" hidden>
+        <span>Skor</span>
+        <strong id="screen-score-value">0</strong>
+        <em id="screen-score-stars">☆☆☆☆☆</em>
+        <p id="screen-score-label"></p>
+      </div>
+    </div>
+
+    <script type="module" src="./js/screen.js"></script>
+  </body>
+</html>

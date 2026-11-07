@@ -1,0 +1,9 @@
+node_modules/
+release/
+dist/
+.preview-thumbs/
+*.log
+.DS_Store
+Thumbs.db
+.preview.pid
+.env
