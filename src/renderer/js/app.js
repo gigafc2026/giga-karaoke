@@ -135,6 +135,7 @@ async function boot() {
 
     renderAll();
     switchView(VALID_VIEWS.includes(state.settings.view) ? state.settings.view : 'library', { silent: true });
+    if (isDualScreen()) void autoOpenScreen();
 
     if (!isDesktop) {
       toast('Pratinjau browser: memakai data contoh.', 'info');
@@ -413,6 +414,7 @@ function renderTransport() {
   els.keyValue.textContent = signed(state.settings.keyShift);
   if (els.tempoValue) els.tempoValue.textContent = `${Math.round((Number(state.tempo) || 1) * 100)}%`;
   els.btnScreen.classList.toggle('is-on', state.screenOpen);
+  els.btnScreen.hidden = !isDualScreen();
   updateAudioSummary();
   updateChannelButtons();
   els.btnLyrics.classList.toggle('is-on', state.settings.lyricsEnabled !== false);
@@ -508,6 +510,7 @@ function applySettings() {
   updateAudioSummary();
   updateChannelButtons();
   els.btnScreen.classList.toggle('is-on', state.screenOpen);
+  els.btnScreen.hidden = !isDualScreen();
 }
 
 function restoreQueue() {
@@ -1139,9 +1142,52 @@ function syncScreenSnapshot() {
   });
 }
 
+function isDualScreen() {
+  return state.settings.displayMode === 'dual';
+}
+
+async function autoOpenScreen() {
+  if (!isDualScreen() || state.screenOpen || state.displays.length < 2) return;
+  if (!isDesktop || typeof api.openScreen !== 'function') return;
+  try {
+    const status = await api.openScreen(state.settings.screenDisplayId || '');
+    state.screenOpen = Boolean(status?.open);
+    state.displays = status?.displays || state.displays;
+    renderTransport();
+    if (state.screenOpen) setTimeout(syncScreenSnapshot, 900);
+  } catch (err) {
+    // Biarkan pengguna membuka layar secara manual dari Pengaturan.
+  }
+}
+
+async function applyDisplayMode(mode) {
+  if (mode === 'dual') {
+    if (!state.screenOpen && state.displays.length < 2) {
+      toast('Mode dual layar aktif. Hubungkan TV/monitor kedua, lalu buka layar lirik dari Pengaturan.', 'info');
+    } else if (!state.screenOpen) {
+      await toggleScreen();
+      return;
+    }
+  } else if (state.screenOpen) {
+    try {
+      await api.closeScreen();
+    } catch (err) {
+      // abaikan
+    }
+    state.screenOpen = false;
+    toast('Mode 1 layar: lirik tampil di layar operator.', 'info');
+  }
+  renderTransport();
+  if (state.view === 'settings') renderSettingsView();
+}
+
 async function toggleScreen() {
   if (!isDesktop || typeof api.openScreen !== 'function') {
     toast('Layar eksternal hanya tersedia di aplikasi desktop.', 'info');
+    return;
+  }
+  if (!isDualScreen()) {
+    toast('Aktifkan mode Dual layar di Pengaturan untuk memakai layar lirik eksternal.', 'info');
     return;
   }
   try {
@@ -1685,6 +1731,7 @@ async function onSettingsChange(event) {
     renderLyrics();
   }
   if (key === 'repeat' || key === 'autoNext' || key === 'shuffle') renderTransport();
+  if (key === 'displayMode') void applyDisplayMode(value);
   if (key === 'micDeviceId' && mic.enabled) {
     await toggleMic(false);
     await toggleMic(true);

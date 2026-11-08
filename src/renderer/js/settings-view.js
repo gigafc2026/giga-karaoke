@@ -109,16 +109,26 @@ export function settingsHtml({ state, folderCounts, scanning, ffmpeg, version, d
     </div>
 
     <div class="card">
-      <h3>Layar eksternal (Smart Screen)</h3>
-      <p class="hint">Layar utama untuk operator, layar kedua (TV/monitor) khusus lirik dan teks berjalan. Jendela lirik tampil borderless fullscreen dan menutup dengan Esc.</p>
+      <h3>Mode layar</h3>
+      <p class="hint">Pilih <strong>1 layar</strong> untuk memakai layar operator saja, atau <strong>dual layar</strong> untuk menampilkan lirik di TV/monitor kedua.</p>
+      ${field(
+        'Mode tampilan',
+        'Default 1 layar. Mode dual layar membuka jendela lirik borderless fullscreen di monitor kedua.',
+        `<select class="select" data-setting="displayMode" data-type="string">
+          <option value="single" ${s.displayMode !== 'dual' ? 'selected' : ''}>1 layar (default)</option>
+          <option value="dual" ${s.displayMode === 'dual' ? 'selected' : ''}>Dual layar (operator + TV)</option>
+        </select>`,
+      )}
+      ${s.displayMode === 'dual' ? `
       <div class="field">
         <div>
           <div class="field-label">Status layar</div>
-          <div class="field-desc">${screenOpen ? 'Layar lirik sedang terbuka di monitor eksternal.' : 'Layar lirik tertutup.'}</div>
+          <div class="field-desc">${screenOpen ? 'Layar lirik sedang terbuka di monitor eksternal.' : (displays.length < 2 ? 'Hanya satu monitor terdeteksi. Hubungkan TV/monitor kedua untuk dual layar.' : 'Layar lirik tertutup.')}</div>
         </div>
         <button class="btn small" data-act="${screenOpen ? 'close-screen' : 'open-screen'}">${screenOpen ? 'Tutup layar' : 'Buka layar'}</button>
       </div>
       ${field('Layar target', 'Pilih monitor/TV tujuan. Kosongkan untuk otomatis.', `<select class="select" data-setting="screenDisplayId" data-type="string">${displayOptions}</select>`)}
+      ` : '<p class="hint" style="margin:10px 0 0">Lirik tampil di panel kanan layar operator. Tombol layar eksternal disembunyikan.</p>'}
     </div>
 
     <div class="card">

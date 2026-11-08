@@ -26,6 +26,7 @@ const DEFAULT_SETTINGS = {
   scoreMode: 'random',
   sfxVolume: 0.8,
   screenDisplayId: '',
+  displayMode: 'single',
 };
 
 function defaultData() {

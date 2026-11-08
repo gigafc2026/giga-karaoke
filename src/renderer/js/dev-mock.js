@@ -242,6 +242,7 @@ export function createMockBridge() {
     scoreMode: 'random',
     sfxVolume: 0.8,
     screenDisplayId: '',
+    displayMode: 'single',
   };
 
   const lyrics = new Map();

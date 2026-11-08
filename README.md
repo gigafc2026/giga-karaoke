@@ -27,11 +27,12 @@ Dibangun dengan Electron sehingga berjalan sebagai aplikasi Windows native denga
 - Pemilihan track audio (vokal/instrumental) bila file mendukung banyak track audio.
 - Putar otomatis, acak, dan ulang (lagu ini / seluruh antrean).
 
-**Layar kedua (Smart Screen)**
-- Jendela lirik terpisah, borderless fullscreen, otomatis diarahkan ke monitor/TV kedua.
+**Mode layar (1 layar / dual layar)**
+- **1 layar** (default): semua kontrol dan lirik tampil di layar operator; tombol layar eksternal disembunyikan.
+- **Dual layar**: jendela lirik terpisah, borderless fullscreen, otomatis diarahkan ke monitor/TV kedua saat aplikasi dibuka.
 - Menampilkan lirik aktif, baris sebelum/berikutnya, judul lagu, dan overlay skor.
 - Teks berjalan di bagian bawah: "Selanjutnya: Artis - Judul".
-- Layar operator tetap dipakai untuk mengatur antrean; pilih monitor target di Pengaturan.
+- Layar operator tetap dipakai untuk mengatur antrean; pilih mode dan monitor target di Pengaturan → Mode layar.
 
 **Skor & efek suara**
 - Skor muncul setelah lagu selesai (mode **acak** atau **berdasarkan level mikrofon**).
@@ -104,7 +105,7 @@ npm run pack
 5. **Layar karaoke** — klik ikon layar penuh di panel kanan atau tekan `F`.
 6. **Ubah nada & tempo** — tombol **Audio** di player membuka panel nada, tempo, dan kanal audio. Cocokkan dengan suara penyanyi.
 7. **Kanal vokal** — pada file karaoke stereo (satu sisi musik, satu sisi vokal), pilih **Kiri** atau **Kanan**; gunakan **Vocal remover** untuk menekan vokal di tengah.
-8. **Layar kedua** — klik ikon monitor di player (atau Pengaturan → Layar eksternal) untuk membuka jendela lirik fullscreen di TV. Esc menutupnya.
+8. **Mode layar** — di Pengaturan → Mode layar, pilih **1 layar** (default) atau **Dual layar**. Pada mode dual, klik ikon monitor di player (atau tombol Buka layar) untuk menampilkan jendela lirik fullscreen di TV; Esc menutupnya.
 9. **Skor & efek suara** — lagu selesai → skor tampil otomatis (bisa diatur di Pengaturan). Tombol pengeras suara di player memicu tepuk tangan/sorakan/tertawa.
 10. **Mikrofon** — klik ikon mikrofon di player untuk mendengar suara sendiri. Disarankan memakai headphone.
 
@@ -199,6 +200,6 @@ npm run preview # UI di browser untuk pratinjau tampilan
 - Pemilihan track audio vokal/instrumental mengikuti dukungan mesin video terhadap track audio ganda pada file.
 - Pemutaran file `.cdg` membutuhkan konversi ke MP4 (FFmpeg); MP3+LRC diputar langsung.
 - File `.mpg`/`.mpeg` dikonversi otomatis sekali ke MP4 (FFmpeg); selama FFmpeg belum terpasang, lagu masih bisa dibuka lewat player eksternal.
-- Layar kedua mengikuti monitor yang dipilih di Pengaturan; dengan satu monitor, jendela lirik akan menutupi layar operator (tekan Esc untuk menutup).
+- Mode dual layar butuh dua monitor untuk terbuka otomatis; bila hanya satu monitor terdeteksi, layar lirik tidak dibuka otomatis dan tetap bisa dibuka manual dari Pengaturan (jendela akan menutupi layar operator, tekan Esc untuk menutup).
 - YouTube diputar memakai embed resmi; aplikasi tidak mengunduh video.
 - Fitur konversi membutuhkan FFmpeg yang terpasang di sistem.
