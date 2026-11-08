@@ -31,6 +31,8 @@ let server = null;
 let watchers = [];
 let rescanTimer = null;
 let scanning = null;
+// Menyimpan konversi yang sedang berjalan agar klik berulang tidak menjalankan FFmpeg ganda.
+const conversions = new Map();
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -381,6 +383,7 @@ function registerIpc() {
     videoFormats: library.VIDEO_EXTENSIONS,
     audioFormats: library.AUDIO_EXTENSIONS,
     nativeFormats: library.NATIVE_CONTAINERS,
+    autoConvertFormats: library.AUTO_CONVERT_EXTENSIONS,
     dataPath: USER_DATA,
     screen: screenStatus(),
   }));
@@ -535,11 +538,16 @@ function registerIpc() {
     }
     const output = path.join(CONVERTED_DIR, `${song.id}.mp4`);
     if (fs.existsSync(output)) return { path: output, cached: true };
-    await transcoder.transcode(song.path, output, {
+    if (conversions.has(song.id)) return conversions.get(song.id);
+
+    const job = transcoder.transcode(song.path, output, {
       audioInput: song.audioPath || '',
       onProgress: (percent) => send('transcode:progress', { id: song.id, percent }),
-    });
-    return { path: output, cached: false };
+    })
+      .then(() => ({ path: output, cached: false }))
+      .finally(() => conversions.delete(song.id));
+    conversions.set(song.id, job);
+    return job;
   });
 
   ipcMain.handle('youtube:search', async (_event, query) => youtube.search(query));

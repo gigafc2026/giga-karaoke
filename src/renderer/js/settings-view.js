@@ -67,6 +67,7 @@ export function settingsHtml({ state, folderCounts, scanning, ffmpeg, version, d
         <strong>Langsung diputar:</strong> ${escapeHtml(nativeList)}<br />
         <strong>Butuh konversi (FFmpeg):</strong> ${escapeHtml(otherList)}
       </p>
+      <p class="hint" style="margin:8px 0 0">File <strong>MPG/MPEG</strong> dikonversi otomatis ke MP4 saat pertama kali diputar.</p>
     </div>
 
     <div class="card">

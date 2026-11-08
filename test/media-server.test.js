@@ -65,3 +65,31 @@ test('server media menyajikan UI, stream HTTP Range, dan menolak id asing', asyn
   const notFound = await fetch(`${server.origin}/tidak-ada.js`);
   assert.equal(notFound.status, 404);
 });
+
+test('server media menyajikan berkas MPG dengan content-type video/mpeg', async (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'giga-server-mpg-'));
+  const renderer = path.join(root, 'renderer');
+  fs.mkdirSync(renderer);
+  fs.writeFileSync(path.join(renderer, 'index.html'), '<!doctype html>');
+
+  const media = path.join(root, 'Dewa 19 - Kangen.mpg');
+  fs.writeFileSync(media, Buffer.alloc(512, 7));
+
+  const id = 'd'.repeat(16);
+  const server = await startServer({
+    rootDir: renderer,
+    resolveMedia: (songId) => (songId === id ? { path: media } : null),
+  });
+
+  t.after(async () => {
+    await server.close();
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  const response = await fetch(`${server.origin}/media?id=${id}`);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('content-type'), 'video/mpeg');
+  assert.equal(response.headers.get('accept-ranges'), 'bytes');
+  assert.equal(Number(response.headers.get('content-length')), 512);
+  await response.arrayBuffer();
+});

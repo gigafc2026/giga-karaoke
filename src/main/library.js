@@ -17,6 +17,10 @@ const MEDIA_EXTENSIONS = [...VIDEO_EXTENSIONS, ...AUDIO_EXTENSIONS, CDG_EXTENSIO
 // Container yang bisa diputar langsung oleh mesin video Chromium (tanpa konversi).
 const NATIVE_CONTAINERS = ['.mp4', '.m4v', '.mov', '.webm', '.ogv'];
 
+// Kontainer MPEG-PS (MPG/MPEG, umum pada VCD/SVCD karaoke) tidak didukung mesin
+// video Chromium. Berkas ini dikonversi otomatis ke MP4 saat akan diputar.
+const AUTO_CONVERT_EXTENSIONS = ['.mpg', '.mpeg'];
+
 const LYRICS_EXTENSIONS = ['.lrc', '.srt', '.vtt'];
 
 const SKIP_DIRS = new Set([
@@ -35,12 +39,17 @@ function stripExtension(name) {
   return name.replace(/\.[^.\\/]+$/, '');
 }
 
+/** Nama berkas tanpa folder; menerima pemisah Windows (\\) maupun POSIX (/). */
+function baseName(filePath) {
+  return String(filePath || '').split(/[\\/]/).pop() || '';
+}
+
 /**
  * Ubah nama file menjadi judul + artis.
  * Contoh: "Dewa 19 - Kangen (Karaoke).mp4" -> { artist: 'Dewa 19', title: 'Kangen', karaoke: true }
  */
 function parseSongName(filePath) {
-  const base = stripExtension(path.basename(filePath));
+  const base = stripExtension(baseName(filePath));
   let name = base.replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
 
   // Buang nomor urut di awal: "01 - ", "01. ", "[01] ", "1)"
@@ -274,6 +283,7 @@ module.exports = {
   MEDIA_EXTENSIONS,
   CDG_EXTENSION,
   NATIVE_CONTAINERS,
+  AUTO_CONVERT_EXTENSIONS,
   LYRICS_EXTENSIONS,
   parseSongName,
   isVideoFile,

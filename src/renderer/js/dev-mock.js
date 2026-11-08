@@ -261,6 +261,7 @@ export function createMockBridge() {
       ffmpeg: false,
       formats: MEDIA_EXTENSIONS,
       nativeFormats: ['.mp4', '.m4v', '.mov', '.webm', '.ogv'],
+      autoConvertFormats: ['.mpg', '.mpeg'],
       dataPath: 'D:\\Giga Karaoke (pratinjau browser)',
       screen: { open: false, displayId: null, displays: [] },
     }),

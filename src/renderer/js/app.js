@@ -22,6 +22,7 @@ const state = {
   ffmpeg: false,
   formats: [],
   nativeFormats: [],
+  autoConvertFormats: [],
   dataPath: '',
   view: 'library',
   query: '',
@@ -112,6 +113,7 @@ async function boot() {
     state.ffmpeg = Boolean(data.ffmpeg);
     state.formats = data.formats || [];
     state.nativeFormats = data.nativeFormats || [];
+    state.autoConvertFormats = data.autoConvertFormats || [];
     state.dataPath = data.dataPath || '';
     state.sort = state.settings.sort || 'title';
     state.tempo = Number(state.settings.tempo) || 1;
@@ -573,6 +575,10 @@ async function playSong(input, { restart = false } = {}) {
   updateStageMedia(song);
   renderMarquee();
   syncScreenSong(song);
+
+  // MPG/MPEG disiapkan (dikonversi) sekali sebelum diputar.
+  const ready = await ensureAutoConverted(song);
+  if (!ready || state.current?.id !== song.id) return;
 
   try {
     await player.load(song);
@@ -2102,7 +2108,7 @@ function openFfmpegInfo() {
   openModal({
     title: 'Konversi butuh FFmpeg',
     bodyHtml: `
-      <p class="hint">Format MKV, AVI, WMV, dan sejenisnya tidak bisa diputar langsung oleh mesin video aplikasi. Giga Karaoke dapat mengonversinya ke MP4 bila FFmpeg tersedia.</p>
+      <p class="hint">Format seperti MPG/MPEG, MKV, AVI, dan WMV tidak bisa diputar langsung oleh mesin video aplikasi. Giga Karaoke mengonversi MPG/MPEG secara otomatis saat diputar, dan menyediakan menu <strong>Konversi ke MP4</strong> untuk format lain. Keduanya membutuhkan FFmpeg.</p>
       <p class="hint"><strong>Cara memasang FFmpeg:</strong></p>
       <ol class="hint" style="margin:0 0 10px 18px;line-height:1.9">
         <li>Unduh dari ffmpeg.org (build Windows).</li>
@@ -2114,21 +2120,69 @@ function openFfmpegInfo() {
   });
 }
 
-async function convertSong(song) {
-  if (!state.ffmpeg) {
-    openFfmpegInfo();
-    return;
-  }
+function isAutoConvertSong(song) {
+  if (!song || song.kind !== 'local' || song.native !== false || song.demoUrl) return false;
+  const ext = String(song.ext || '').toLowerCase();
+  return (state.autoConvertFormats || []).includes(ext);
+}
+
+function openConvertModal(song, { auto = false } = {}) {
   openModal({
-    title: `Konversi "${song.title}"`,
+    title: auto ? `Menyiapkan "${song.title}"` : `Konversi "${song.title}"`,
     bodyHtml: `
-      <p class="hint">Video sedang dikonversi ke MP4 (H.264/AAC). Proses berjalan di latar belakang dan hasilnya disimpan di folder data aplikasi.</p>
+      <p class="hint">${auto
+        ? 'File MPG/MPEG dikonversi otomatis ke MP4 (H.264/AAC) satu kali agar bisa diputar di pemutar karaoke. Hasilnya disimpan di folder data aplikasi.'
+        : 'Video sedang dikonversi ke MP4 (H.264/AAC). Proses berjalan di latar belakang dan hasilnya disimpan di folder data aplikasi.'}</p>
       <div class="track" style="margin:16px 0 8px;cursor:default">
         <div class="track-fill" id="conv-fill" style="width:0%"></div>
       </div>
       <p class="mono" id="conv-percent">0%</p>`,
     footerHtml: '<button class="btn ghost" data-close>Tutup</button>',
   });
+}
+
+/**
+ * MPG/MPEG memakai kontainer MPEG-PS yang tidak bisa didekode mesin video Chromium.
+ * Versi MP4 disiapkan sekali di awal (di-cache), lalu diputar seperti video biasa.
+ */
+async function ensureAutoConverted(song) {
+  if (!isAutoConvertSong(song) || song.forceConverted) return true;
+
+  const cached = await api.hasConverted(song.id).catch(() => false);
+  if (cached) {
+    song.forceConverted = true;
+    return true;
+  }
+
+  if (!isDesktop) {
+    toast('Pemutaran MPG memerlukan aplikasi desktop dengan FFmpeg.', 'info');
+    return false;
+  }
+  if (!state.ffmpeg) {
+    openFfmpegInfo();
+    return false;
+  }
+
+  openConvertModal(song, { auto: true });
+  try {
+    await api.convert(song.id);
+    song.forceConverted = true;
+    closeModal();
+    toast('MPG siap diputar sebagai MP4.', 'success');
+    return true;
+  } catch (err) {
+    closeModal();
+    toast(err.message, 'error');
+    return false;
+  }
+}
+
+async function convertSong(song) {
+  if (!state.ffmpeg) {
+    openFfmpegInfo();
+    return;
+  }
+  openConvertModal(song);
 
   try {
     await api.convert(song.id);

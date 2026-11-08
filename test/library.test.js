@@ -93,6 +93,38 @@ test('syncLibrary menambah, mempertahankan, dan menghapus lagu', async () => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
+test('MPG/MPEG diindeks sebagai video dan ditandai untuk konversi otomatis', async () => {
+  assert.ok(library.AUTO_CONVERT_EXTENSIONS.includes('.mpg'));
+  assert.ok(library.AUTO_CONVERT_EXTENSIONS.includes('.mpeg'));
+  assert.equal(library.isNativeMedia('Dewa 19 - Kangen.mpg'), false);
+  assert.equal(library.mediaTypeOf('Dewa 19 - Kangen.mpg'), 'video');
+
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'giga-karaoke-mpg-'));
+  fs.writeFileSync(path.join(root, 'Dewa 19 - Kangen.mpg'), 'x');
+  fs.writeFileSync(path.join(root, 'Andmesh - Cinta Luar Biasa.mpeg'), 'x');
+  fs.writeFileSync(path.join(root, 'Tulus - Monokrom.mkv'), 'x');
+
+  const store = makeStore([{ id: 'f1', path: root }]);
+  const stats = await library.syncLibrary(store);
+  assert.equal(stats.added, 3);
+
+  const songs = Object.values(store.data.songs);
+  const mpg = songs.find((song) => song.ext === '.mpg');
+  const mpeg = songs.find((song) => song.ext === '.mpeg');
+  const mkv = songs.find((song) => song.ext === '.mkv');
+
+  assert.equal(mpg.mediaType, 'video');
+  assert.equal(mpg.native, false);
+  assert.equal(mpg.artist, 'Dewa 19');
+  assert.equal(mpg.title, 'Kangen');
+  assert.equal(mpeg.mediaType, 'video');
+  assert.equal(mpeg.native, false);
+  assert.equal(mkv.native, false);
+  assert.ok(!library.AUTO_CONVERT_EXTENSIONS.includes('.mkv'));
+
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
 test('syncLibrary menandai format non-native', async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'giga-karaoke-native-'));
   fs.writeFileSync(path.join(root, 'A - B.mp4'), 'x');

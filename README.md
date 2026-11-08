@@ -57,14 +57,14 @@ Dibangun dengan Electron sehingga berjalan sebagai aplikasi Windows native denga
 - Pilih perangkat input dan atur volume mikrofon.
 
 **Lainnya**
-- Konversi format lama (MKV, AVI, WMV, FLV, dll.) ke MP4 memakai FFmpeg bila terpasang.
+- **MPG/MPEG** dikenali dan dikonversi otomatis ke MP4 saat pertama kali diputar; format lama lain (MKV, AVI, WMV, FLV, dll.) lewat menu **Konversi ke MP4**. Keduanya memakai FFmpeg bila terpasang.
 - Buka lagu di player eksternal atau tampilkan file di Explorer.
 
 ## Persyaratan
 
 - Windows 10/11 (x64)
 - Node.js 20+ (hanya untuk menjalankan dari source atau membuat installer)
-- FFmpeg di `PATH` — opsional, hanya untuk fitur konversi format
+- FFmpeg di `PATH` — opsional, untuk fitur konversi format (termasuk MPG/MPEG otomatis)
 
 ## Menjalankan dari source
 
@@ -127,7 +127,8 @@ npm run pack
 - **Video langsung diputar:** `.mp4`, `.m4v`, `.mov`, `.webm`, `.ogv` (kodek H.264/AAC, VP8/VP9, Opus/Vorbis).
 - **Audio langsung diputar:** `.mp3`, `.m4a`, `.aac`, `.wav`, `.flac`, `.ogg`, `.opus`, `.wma` — dengan lirik `.lrc`/`.srt`/`.vtt` di sampingnya.
 - **CDG:** file `.cdg` dipasangkan otomatis dengan audio bernama sama; pemutaran CDG memerlukan konversi lewat FFmpeg.
-- **Butuh konversi:** `.mkv`, `.avi`, `.wmv`, `.mpg`, `.mpeg`, `.ts`, `.m2ts`, `.flv`, `.vob`, `.3gp` — mesin video Chromium tidak mendukung kontainer ini. Pasang FFmpeg lalu gunakan menu **Konversi ke MP4** pada lagu. Lagu tetap bisa dibuka dengan player eksternal (mis. VLC).
+- **MPG/MPEG (VCD/SVCD):** dikenali otomatis, lalu dikonversi ke MP4 saat pertama kali diputar (butuh FFmpeg). Hasilnya disimpan di folder `converted`, jadi putaran berikutnya langsung diputar tanpa menunggu konversi.
+- **Butuh konversi manual:** `.mkv`, `.avi`, `.wmv`, `.ts`, `.m2ts`, `.flv`, `.vob`, `.3gp` — mesin video Chromium tidak mendukung kontainer ini. Pasang FFmpeg lalu gunakan menu **Konversi ke MP4** pada lagu. Lagu tetap bisa dibuka dengan player eksternal (mis. VLC).
 
 Format yang tidak didukung akan menampilkan dialog berisi opsi konversi atau membuka player eksternal.
 
@@ -197,6 +198,7 @@ npm run preview # UI di browser untuk pratinjau tampilan
 - Mode skor "berdasarkan mikrofon" memakai level suara (kenyaringan + konsistensi), bukan analisis melodi; hasilnya indikatif, bukan penilaian profesional.
 - Pemilihan track audio vokal/instrumental mengikuti dukungan mesin video terhadap track audio ganda pada file.
 - Pemutaran file `.cdg` membutuhkan konversi ke MP4 (FFmpeg); MP3+LRC diputar langsung.
+- File `.mpg`/`.mpeg` dikonversi otomatis sekali ke MP4 (FFmpeg); selama FFmpeg belum terpasang, lagu masih bisa dibuka lewat player eksternal.
 - Layar kedua mengikuti monitor yang dipilih di Pengaturan; dengan satu monitor, jendela lirik akan menutupi layar operator (tekan Esc untuk menutup).
 - YouTube diputar memakai embed resmi; aplikasi tidak mengunduh video.
 - Fitur konversi membutuhkan FFmpeg yang terpasang di sistem.
