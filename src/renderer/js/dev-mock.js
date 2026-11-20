@@ -317,6 +317,15 @@ export function createMockBridge() {
       }
       return null;
     },
+    saveLyrics: async (id, text) => {
+      const song = find(id);
+      const stored = lyrics.get(id);
+      const format = stored?.format || 'lrc';
+      const demo = song?.demoUrl === '/demo-audio.wav';
+      const name = stored?.name || (demo ? 'contoh.lrc' : `${song?.title || 'lirik'}.lrc`);
+      lyrics.set(id, { format, name, text });
+      return { ok: true, name, format };
+    },
     saveThumb: async () => ({ ok: true }),
     openExternal: async () => ({ ok: true }),
     showInFolder: async () => ({ ok: true }),

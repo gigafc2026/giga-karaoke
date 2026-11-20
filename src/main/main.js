@@ -184,7 +184,7 @@ function decodeText(buffer) {
   return utf8;
 }
 
-function findLyrics(song) {
+function resolveLyricsFile(song) {
   if (!song || song.kind !== 'local' || !song.path) return null;
   const base = song.path.replace(/\.[^.\\/]+$/, '');
   for (const ext of library.LYRICS_EXTENSIONS) {
@@ -193,16 +193,22 @@ function findLyrics(song) {
       if (!fs.existsSync(candidate)) continue;
       const stat = fs.statSync(candidate);
       if (!stat.isFile()) continue;
-      return {
-        format: ext.slice(1),
-        name: path.basename(candidate),
-        text: decodeText(fs.readFileSync(candidate)),
-      };
+      return { path: candidate, format: ext.slice(1), name: path.basename(candidate) };
     } catch (err) {
       continue;
     }
   }
   return null;
+}
+
+function findLyrics(song) {
+  const file = resolveLyricsFile(song);
+  if (!file) return null;
+  try {
+    return { ...file, text: decodeText(fs.readFileSync(file.path)) };
+  } catch (err) {
+    return null;
+  }
 }
 
 async function runScan({ silent = false } = {}) {
@@ -497,6 +503,16 @@ function registerIpc() {
   ipcMain.handle('lyrics:get', (_event, id) => {
     const song = store.song(id);
     return findLyrics(song);
+  });
+
+  ipcMain.handle('lyrics:save', (_event, { id, text } = {}) => {
+    const song = store.song(id);
+    const file = resolveLyricsFile(song);
+    if (!file) throw new Error('File lirik tidak ditemukan');
+    if (typeof text !== 'string' || !text.trim()) throw new Error('Isi lirik kosong');
+    if (Buffer.byteLength(text, 'utf8') > 4 * 1024 * 1024) throw new Error('File lirik terlalu besar');
+    fs.writeFileSync(file.path, text, 'utf8');
+    return { ok: true, name: file.name, format: file.format };
   });
 
   ipcMain.handle('thumb:save', (_event, { id, dataUrl }) => {

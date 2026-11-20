@@ -29,6 +29,7 @@ contextBridge.exposeInMainWorld('giga', {
   hideSong: (id, hidden) => invoke('song:hide', { id, hidden }),
   deleteSong: (id) => invoke('song:delete', id),
   getLyrics: (id) => invoke('lyrics:get', id),
+  saveLyrics: (id, text) => invoke('lyrics:save', { id, text }),
   saveThumb: (id, dataUrl) => invoke('thumb:save', { id, dataUrl }),
 
   openExternal: (id) => invoke('media:external', id),

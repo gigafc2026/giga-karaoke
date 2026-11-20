@@ -2,7 +2,9 @@ import api, { isDesktop } from './api.js';
 import {
   $, escapeHtml, formatTime, debounce, initials, shuffleArray, ICONS,
 } from './utils.js';
-import { parseLyrics, findActiveLine } from './lyrics-parser.mjs';
+import {
+  parseLyrics, findActiveLine, formatLrcTime, serializeLyrics,
+} from './lyrics-parser.mjs';
 import { KaraokePlayer } from './player.js';
 import { MicMonitor } from './mic.js';
 import { songCardHtml, queueListHtml, historyListHtml, miniQueueHtml } from './ui.js';
@@ -33,7 +35,7 @@ const state = {
   playedSession: [],
   current: null,
   playing: false,
-  lyrics: { lines: [], active: -1, songId: null, npEls: [], stageEls: [] },
+  lyrics: emptyLyrics(),
   karaoke: false,
   scanning: false,
   dragging: false,
@@ -70,6 +72,7 @@ function cacheElements() {
   const ids = [
     'app', 'video', 'yt-host', 'stage', 'stage-idle', 'stage-lyrics', 'stage-exit', 'stage-full',
     'np-title', 'np-artist', 'np-badges', 'np-fav', 'np-lyrics', 'np-queue',
+    'lyrics-bar', 'lyrics-file', 'btn-lyrics-refresh', 'btn-lyrics-edit',
     'song-grid', 'empty-state', 'favorites-grid', 'favorites-empty', 'favorites-sub',
     'view-title', 'view-sub', 'search-input', 'sort-select', 'chips',
     'folder-list', 'count-library', 'count-queue', 'count-favorites',
@@ -553,7 +556,8 @@ async function playSong(input, { restart = false } = {}) {
 
   state.current = song;
   state.playing = true;
-  state.lyrics = { lines: [], active: -1, songId: song.id, npEls: [], stageEls: [] };
+  if (state.lyrics.dirty) void saveLyricsNow();
+  state.lyrics = emptyLyrics(song.id);
   state.dragging = false;
   state.scoreSamples = [];
   state.lastScore = null;
@@ -826,31 +830,177 @@ function toggleHidden(song) {
 
 /* ============ LYRICS ============ */
 
+let lyricsSaveTimer = null;
+
+const TS_CHEVRON_UP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6" /></svg>';
+const TS_CHEVRON_DOWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6" /></svg>';
+
+function emptyLyrics(songId = null) {
+  return {
+    lines: [], active: -1, songId, npEls: [], stageEls: [],
+    lyricName: '', format: 'lrc', raw: '', editing: false, dirty: false,
+  };
+}
+
 async function loadLyrics(song) {
-  state.lyrics = { lines: [], active: -1, songId: song?.id || null, npEls: [], stageEls: [] };
+  state.lyrics = emptyLyrics(song?.id || null);
   if (!song || song.kind !== 'local' || state.settings.lyricsEnabled === false) {
     renderLyrics();
     return;
   }
+  await fetchLyrics(song, { silent: true });
+}
+
+/** Muat ulang file lirik dari disk (untuk perubahan timestamp di file). */
+async function reloadLyrics() {
+  const song = state.current;
+  if (!song || song.kind !== 'local') {
+    toast('Lirik hanya tersedia untuk lagu lokal.', 'info');
+    return;
+  }
+  if (state.lyrics.dirty) await saveLyricsNow();
+  await fetchLyrics(song, { silent: false });
+}
+
+async function fetchLyrics(song, { silent = false } = {}) {
+  const wasEditing = state.lyrics.editing;
   try {
     const data = await api.getLyrics(song.id);
-    if (!data || !data.text || state.current?.id !== song.id) {
+    if (state.current?.id !== song.id) return;
+    if (!data || !data.text) {
+      state.lyrics = emptyLyrics(song.id);
       renderLyrics();
+      if (!silent) toast('File lirik belum ditemukan di samping video.', 'info');
       return;
     }
     state.lyrics.lines = parseLyrics(data.text, data.format);
-    state.lyrics.lyricName = data.name;
+    state.lyrics.raw = data.text;
+    state.lyrics.format = data.format || 'lrc';
+    state.lyrics.lyricName = data.name || '';
+    state.lyrics.active = -1;
+    state.lyrics.dirty = false;
+    state.lyrics.editing = wasEditing && state.lyrics.lines.length > 0;
     renderLyrics();
     syncScreenLyrics();
+    if (!silent) toast(`Lirik dimuat ulang: ${data.name || 'file lirik'}`, 'success');
   } catch (err) {
     renderLyrics();
+    if (!silent) toast(`Gagal memuat lirik: ${err.message}`, 'error');
   }
+}
+
+function renderLyricsBar() {
+  if (!els.lyricsFile) return;
+  const localSong = state.current?.kind === 'local';
+  const hasLines = state.lyrics.lines.length > 0;
+  els.lyricsFile.textContent = state.lyrics.lyricName
+    ? `${state.lyrics.lyricName}${state.lyrics.dirty ? ' •' : ''}`
+    : 'tanpa file';
+  els.lyricsFile.title = state.lyrics.lyricName || 'Tidak ada file lirik';
+  els.btnLyricsRefresh.disabled = !localSong;
+  els.btnLyricsEdit.disabled = !hasLines;
+  els.btnLyricsEdit.classList.toggle('is-on', Boolean(state.lyrics.editing));
+  els.btnLyricsEdit.setAttribute('aria-pressed', String(Boolean(state.lyrics.editing)));
+}
+
+function lyricLineHtml(line, index) {
+  if (!state.lyrics.editing) {
+    return `<div class="lyric-line" data-i="${index}">${escapeHtml(line.text)}</div>`;
+  }
+  const [clock, fraction] = formatLrcTime(line.time).split('.');
+  return `<div class="lyric-line is-editing" data-i="${index}">
+      <span class="ts-ctl">
+        <button type="button" class="ts-step" data-ts-unit="sec" data-ts-dir="-1" title="Detik turun">${TS_CHEVRON_DOWN}</button>
+        <span class="ts-val" title="Detik">${clock}</span>
+        <button type="button" class="ts-step" data-ts-unit="sec" data-ts-dir="1" title="Detik naik">${TS_CHEVRON_UP}</button>
+      </span>
+      <span class="lyric-text">${escapeHtml(line.text)}</span>
+      <span class="ts-ctl">
+        <button type="button" class="ts-step" data-ts-unit="ms" data-ts-dir="-1" title="Milidetik turun (10 ms)">${TS_CHEVRON_DOWN}</button>
+        <span class="ts-val ts-val-ms" title="Milidetik">.${fraction}</span>
+        <button type="button" class="ts-step" data-ts-unit="ms" data-ts-dir="1" title="Milidetik naik (10 ms)">${TS_CHEVRON_UP}</button>
+      </span>
+    </div>`;
+}
+
+function toggleLyricsEdit() {
+  if (!state.lyrics.lines.length) {
+    toast('Belum ada lirik untuk diedit.', 'info');
+    return;
+  }
+  state.lyrics.editing = !state.lyrics.editing;
+  if (state.lyrics.editing) {
+    toast('Mode edit timestamp aktif: atur detik di kiri dan milidetik di kanan teks.', 'info');
+  } else {
+    state.lyrics.lines.sort((a, b) => a.time - b.time);
+    void saveLyricsNow();
+  }
+  renderLyrics();
+}
+
+function scheduleLyricsSave() {
+  const song = state.current;
+  if (!song || song.kind !== 'local' || !state.lyrics.lyricName) return;
+  state.lyrics.dirty = true;
+  renderLyricsBar();
+  if (lyricsSaveTimer) clearTimeout(lyricsSaveTimer);
+  lyricsSaveTimer = setTimeout(() => {
+    lyricsSaveTimer = null;
+    void saveLyricsNow();
+  }, 450);
+}
+
+async function saveLyricsNow() {
+  if (lyricsSaveTimer) {
+    clearTimeout(lyricsSaveTimer);
+    lyricsSaveTimer = null;
+  }
+  const lyrics = state.lyrics;
+  const song = lyrics.songId ? state.byId.get(lyrics.songId) : null;
+  if (!song || song.kind !== 'local' || !lyrics.dirty || !lyrics.lines.length) return;
+  const text = serializeLyrics(lyrics.lines, lyrics.format || 'lrc', { raw: lyrics.raw });
+  if (!text) return;
+  lyrics.dirty = false;
+  renderLyricsBar();
+  try {
+    const res = await api.saveLyrics(song.id, text);
+    if (state.lyrics !== lyrics) return;
+    if (res?.name) lyrics.lyricName = res.name;
+    lyrics.raw = text;
+    renderLyricsBar();
+  } catch (err) {
+    if (state.lyrics === lyrics) {
+      lyrics.dirty = true;
+      renderLyricsBar();
+    }
+    toast(`Gagal menyimpan timestamp lirik: ${err.message}`, 'error');
+  }
+}
+
+/** Geser timestamp satu baris: detik (1 s) atau milidetik (10 ms). */
+function adjustLyricTime(index, unit, direction) {
+  const line = state.lyrics.lines[index];
+  if (!line) return;
+  const step = unit === 'ms' ? 0.01 : 1;
+  line.time = Math.max(0, Math.round((line.time + step * direction) * 100) / 100);
+  const el = els.npLyrics.querySelector(`.lyric-line[data-i="${index}"]`);
+  if (el) {
+    const [clock, fraction] = formatLrcTime(line.time).split('.');
+    const secondsEl = el.querySelector('.ts-val:not(.ts-val-ms)');
+    const millisEl = el.querySelector('.ts-val-ms');
+    if (secondsEl) secondsEl.textContent = clock;
+    if (millisEl) millisEl.textContent = `.${fraction}`;
+  }
+  scheduleLyricsSave();
+  syncScreenLyrics();
 }
 
 function renderLyrics() {
   const enabled = state.settings.lyricsEnabled !== false;
   els.npLyrics.classList.toggle('hidden', !enabled);
+  els.lyricsBar.hidden = !enabled;
   els.stageLyrics.classList.toggle('hidden', !enabled || !state.lyrics.lines.length);
+  renderLyricsBar();
 
   if (!enabled) return;
 
@@ -868,12 +1018,13 @@ function renderLyrics() {
     return;
   }
 
-  const html = state.lyrics.lines
-    .slice(0, 900)
+  const visible = state.lyrics.lines.slice(0, 900);
+  els.npLyrics.innerHTML = visible
+    .map((line, index) => lyricLineHtml(line, index))
+    .join('');
+  els.stageLyrics.innerHTML = visible
     .map((line, index) => `<div class="lyric-line" data-i="${index}">${escapeHtml(line.text)}</div>`)
     .join('');
-  els.npLyrics.innerHTML = html;
-  els.stageLyrics.innerHTML = html;
   state.lyrics.npEls = Array.from(els.npLyrics.querySelectorAll('.lyric-line'));
   state.lyrics.stageEls = Array.from(els.stageLyrics.querySelectorAll('.lyric-line'));
   state.lyrics.active = -1;
@@ -893,11 +1044,17 @@ function applyLyricClasses(index) {
 
 function updateLyricsTime(current) {
   if (!state.lyrics.lines.length) return;
-  const offset = Number(state.settings.lyricsOffset) || 0;
-  const index = Math.min(
-    findActiveLine(state.lyrics.lines, current + offset),
-    state.lyrics.npEls.length - 1,
-  );
+  const target = current + (Number(state.settings.lyricsOffset) || 0);
+  let index = -1;
+  if (state.lyrics.editing) {
+    // Selama mengedit, urutan baris bisa belum tersinkron — pakai pencarian linear.
+    state.lyrics.lines.forEach((line, i) => {
+      if (line.time <= target + 0.05 && (index === -1 || line.time >= state.lyrics.lines[index].time)) index = i;
+    });
+  } else {
+    index = findActiveLine(state.lyrics.lines, target);
+  }
+  index = Math.min(index, state.lyrics.npEls.length - 1);
   if (index === state.lyrics.active) return;
   state.lyrics.active = index;
   applyLyricClasses(index);
@@ -1538,6 +1695,16 @@ function bindStaticEvents() {
     renderTransport();
     renderLyrics();
     if (state.view === 'settings') renderSettingsView();
+  });
+
+  els.btnLyricsRefresh.addEventListener('click', () => void reloadLyrics());
+  els.btnLyricsEdit.addEventListener('click', toggleLyricsEdit);
+  els.npLyrics.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-ts-dir]');
+    if (!button) return;
+    const line = button.closest('.lyric-line');
+    if (!line) return;
+    adjustLyricTime(Number(line.dataset.i), button.dataset.tsUnit, Number(button.dataset.tsDir));
   });
 
   els.btnMic.addEventListener('click', () => void toggleMic());

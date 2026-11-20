@@ -75,6 +75,60 @@ export function parseLyrics(text, format = 'lrc') {
   return parseLrc(text);
 }
 
+function pad(value, size = 2) {
+  return String(value).padStart(size, '0');
+}
+
+/** Format waktu LRC: [mm:ss.xx] */
+export function formatLrcTime(seconds) {
+  const centis = Math.max(0, Math.round((Number(seconds) || 0) * 100));
+  const minutes = Math.floor(centis / 6000);
+  const secs = Math.floor(centis / 100) % 60;
+  return `${pad(minutes)}:${pad(secs)}.${pad(centis % 100)}`;
+}
+
+/** Format waktu subtitle: HH:MM:SS.mmm (atau koma untuk SRT). */
+export function formatSubtitleTime(seconds, { comma = false } = {}) {
+  const total = Math.max(0, Math.round((Number(seconds) || 0) * 1000));
+  const hours = Math.floor(total / 3600000);
+  const minutes = Math.floor(total / 60000) % 60;
+  const secs = Math.floor(total / 1000) % 60;
+  const millis = total % 1000;
+  return `${pad(hours)}:${pad(minutes)}:${pad(secs)}${comma ? ',' : '.'}${pad(millis, 3)}`;
+}
+
+/**
+ * Ubah daftar baris lirik menjadi teks file sesuai format aslinya.
+ * Tag metadata LRC ([ti:], [ar:], [offset:], ...) dipertahankan.
+ */
+export function serializeLyrics(lines, format = 'lrc', { raw = '' } = {}) {
+  const sorted = (Array.isArray(lines) ? lines : [])
+    .map((line) => ({ time: Math.max(0, Number(line.time) || 0), text: String(line.text ?? '') }))
+    .filter((line) => line.text.trim() !== '')
+    .sort((a, b) => a.time - b.time);
+
+  if (!sorted.length) return '';
+
+  const normalized = String(format).toLowerCase();
+  if (normalized === 'srt' || normalized === 'vtt') {
+    const isVtt = normalized === 'vtt';
+    const blocks = sorted.map((line, index) => {
+      const next = sorted[index + 1];
+      const end = next && next.time > line.time ? next.time : line.time + 4;
+      const range = `${formatSubtitleTime(line.time, { comma: !isVtt })} --> ${formatSubtitleTime(end, { comma: !isVtt })}`;
+      return `${isVtt ? '' : `${index + 1}\n`}${range}\n${line.text}`;
+    });
+    return `${isVtt ? 'WEBVTT\n\n' : ''}${blocks.join('\n\n')}\n`;
+  }
+
+  const meta = String(raw)
+    .split('\n')
+    .map((row) => row.trim())
+    .filter((row) => /^\[[a-zA-Z#][^:\]]*:[^\]]*\]$/.test(row));
+  const body = sorted.map((line) => `[${formatLrcTime(line.time)}]${line.text}`).join('\n');
+  return `${meta.length ? `${meta.join('\n')}\n` : ''}${body}\n`;
+}
+
 /**
  * Cari indeks baris lirik yang sedang aktif untuk waktu tertentu.
  * Mengembalikan -1 jika lirik belum dimulai.
