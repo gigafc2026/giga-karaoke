@@ -61,6 +61,23 @@ Dibangun dengan Electron sehingga berjalan sebagai aplikasi Windows native denga
 - **MPG/MPEG** dikenali dan dikonversi otomatis ke MP4 saat pertama kali diputar; format lama lain (MKV, AVI, WMV, FLV, dll.) lewat menu **Konversi ke MP4**. Keduanya memakai FFmpeg bila terpasang.
 - Buka lagu di player eksternal atau tampilkan file di Explorer.
 
+## Rilis bertanda tangan
+
+Installer/portable Windows bisa ditandatangani dengan sertifikat code-signing (file `.pfx`). electron-builder membaca kredensial dari variabel lingkungan, jadi sertifikat tidak pernah disimpan di repositori:
+
+```bash
+export CSC_LINK=/path/ke/sertifikat.pfx
+export CSC_KEY_PASSWORD='kata-sandi-pfx'
+npm run dist
+```
+
+- `CSC_LINK` menerima path file, isi base64, atau URL; `WIN_CSC_LINK` juga didukung.
+- Sertifikat wajib punya Extended Key Usage **Code Signing**; tanpa itu build berhenti dengan pesan `No certificate with ExtKeyUsageCodeSigning found`.
+- Tanpa `CSC_LINK`, build tetap berjalan tetapi aplikasi tidak ditandatangani (electron-builder menulis "no code signing certificate configured, signing is skipped").
+- Saat build dari Linux/macOS, NSIS membuat uninstaller dengan menjalankan installer di Wine, jadi Wine wajib tersedia.
+
+Periksa hasilnya di Windows dengan `Get-AuthenticodeSignature "Giga Karaoke Setup 1.0.0.exe"`, atau di Linux/macOS dengan `osslsigncode verify`.
+
 ## Persyaratan
 
 - Windows 10/11 (x64)
